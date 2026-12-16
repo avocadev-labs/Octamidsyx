@@ -9,6 +9,8 @@ enum MIDIOutputError: Error, Equatable {
 struct MIDIDestination: Identifiable, Hashable, Sendable {
     let id: MIDIUniqueID
     let name: String
+    /// False for ports that other software made: nothing sent there reaches a cable by itself.
+    let isHardware: Bool
 }
 
 /// The Mac's MIDI outputs.
@@ -28,20 +30,28 @@ struct MIDIOutputs: Sendable {
         self.port = port
     }
 
-    /// Outputs that can reach the startup menu. The Octatrack's own USB port is left out: its startup menu only
-    /// listens to the 5-pin MIDI IN.
+    /// All outputs except the Octatrack's own USB port: its startup menu only listens to the 5-pin MIDI IN.
     func destinations() -> [MIDIDestination] {
         (0..<MIDIGetNumberOfDestinations()).compactMap { index in
             let endpoint = MIDIGetDestination(index)
             var id = MIDIUniqueID()
-            var name: Unmanaged<CFString>?
             guard MIDIObjectGetIntegerProperty(endpoint, kMIDIPropertyUniqueID, &id) == noErr,
-                MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &name) == noErr,
-                let name = name?.takeRetainedValue() as String?,
-                !name.localizedCaseInsensitiveContains("octatrack")
+                let name = Self.text(kMIDIPropertyDisplayName, of: endpoint)
             else { return nil }
-            return MIDIDestination(id: id, name: name)
+            let maker = Self.text(kMIDIPropertyManufacturer, of: endpoint) ?? ""
+            let isOctatrackUSB =
+                maker.localizedCaseInsensitiveContains("elektron") && name.localizedCaseInsensitiveContains("octatrack")
+            if isOctatrackUSB { return nil }
+            var entity = MIDIEntityRef()
+            let isHardware = MIDIEndpointGetEntity(endpoint, &entity) == noErr && entity != 0
+            return MIDIDestination(id: id, name: name, isHardware: isHardware)
         }
+    }
+
+    private static func text(_ property: CFString, of object: MIDIObjectRef) -> String? {
+        var value: Unmanaged<CFString>?
+        guard MIDIObjectGetStringProperty(object, property, &value) == noErr else { return nil }
+        return value?.takeRetainedValue() as String?
     }
 
     /// A sink that sends to `destination`, or fails once it is unplugged.

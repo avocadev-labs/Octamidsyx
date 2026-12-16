@@ -37,7 +37,11 @@ if [[ ${1:-} == --install ]]; then
     echo "Octamidsyx is open and may be sending. Quit it, then install again." >&2
     exit 1
   fi
+  # Copied next to the old app first, so a failed copy never leaves the Mac without one.
+  STAGED="$INSTALL_DIR/.Octamidsyx.new.app"
+  rm -rf "$STAGED"
+  ditto "$APP" "$STAGED"
   rm -rf "$INSTALL_DIR/Octamidsyx.app"
-  ditto "$APP" "$INSTALL_DIR/Octamidsyx.app"
+  mv "$STAGED" "$INSTALL_DIR/Octamidsyx.app"
   echo "installed $INSTALL_DIR/Octamidsyx.app"
 fi

@@ -18,11 +18,13 @@ struct SendingView: View {
                 style: .caution, title: "Leave the power and cables alone.",
                 text: "The Mac stays awake until this finishes. Keep its lid open.")
             Spacer(minLength: 0)
-            Button("Stop sending", action: stop).controlSize(.large).frame(maxWidth: .infinity)
-            Text("If you stop: \(UploadStore.interruptedAdvice)")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.quietInk)
-                .fixedSize(horizontal: false, vertical: true)
+            Button("Stop sending", action: stop).buttonStyle(QuietButtonStyle())
+            Text(
+                "If you stop, the Octatrack may not start normally. Open its startup menu again and send the whole file from the beginning."
+            )
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.quietInk)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

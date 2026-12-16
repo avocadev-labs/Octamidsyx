@@ -1,4 +1,5 @@
 import CoreMIDI
+import CryptoKit
 import Foundation
 
 /// Collects bytes from any thread.
@@ -23,6 +24,8 @@ var failed = 0
     if !condition { print("FAIL \(name)") }
 }
 
+func hex(_ digest: SHA256Digest) -> String { digest.map { String(format: "%02x", $0) }.joined() }
+
 func parseError(_ bytes: [UInt8]) -> FirmwareFileError? {
     do {
         _ = try FirmwareFile(bytes: bytes)
@@ -40,6 +43,10 @@ func isDamaged(_ bytes: [UInt8]) -> Bool {
     let file = try FirmwareFile(bytes: good)
     check("unpacks the container", file.container == container)
     check("keeps every byte to send", file.messages.flatMap { $0 } == good)
+    // SHA-256 of the same container packed by elekloader's separate Python encoder.
+    let reference = "88c336a4056a84bda81b1eae8b01e3505e5cdce43d550b7710d4f04d8b007d32"
+    let packed = Fixture.syx(Fixture.container(count: 1008))
+    check("packs as elekloader does", hex(SHA256.hash(data: packed)) == reference)
     check("a made-up file is not stock", !file.isStock)
     check("a last message of 63 bytes is fine", parseError(Fixture.syx(Fixture.container(count: 126))) == nil)
     check("refuses another Elektron machine", parseError(Fixture.syx(container, device: 0x07)) == .otherDevice)
@@ -118,6 +125,7 @@ nonisolated func createInput(
         check("the test input is listed", false)
         return
     }
+    check("a software port is marked", !destination.isHardware)
     let sink = outputs.sink(to: destination)
     try await Uploader.send(file.messages, bytesPerSecond: bytesPerSecond, to: sink) { _ in }
     try await Task.sleep(for: .milliseconds(300))

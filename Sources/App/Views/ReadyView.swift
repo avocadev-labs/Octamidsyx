@@ -12,19 +12,22 @@ struct ReadyView: View {
                 fileNote
             }
             field("Send to MIDI output") {
-                Picker("Send to MIDI output", selection: $store.destinationID) {
-                    Text(store.destinations.isEmpty ? "No MIDI output found" : "Choose an output")
-                        .tag(MIDIDestination.ID?.none)
-                    ForEach(store.destinations) { Text($0.name).tag(Optional($0.id)) }
+                MenuField("Send to MIDI output", value: destinationLabel) {
+                    Picker("Send to MIDI output", selection: $store.destinationID) {
+                        ForEach(store.destinations) { Text(label($0)).tag(Optional($0.id)) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .labelsHidden()
             }
             field("Speed") {
-                Picker("Speed", selection: $store.speed) {
-                    Text("Normal, about 4 minutes").tag(UploadSpeed.normal)
-                    Text("Slow, about 8 minutes (after an error)").tag(UploadSpeed.slow)
+                MenuField("Speed", value: label(store.speed)) {
+                    Picker("Speed", selection: $store.speed) {
+                        ForEach(UploadSpeed.allCases, id: \.self) { Text(label($0)).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .labelsHidden()
             }
             Toggle("The Octatrack is in MIDI UPGRADE and waiting", isOn: $store.isOctatrackWaiting)
                 .toggleStyle(.checkbox)
@@ -42,16 +45,29 @@ struct ReadyView: View {
     }
 
     private var fileMenu: some View {
-        Menu {
+        MenuField("Firmware file", value: store.file?.lastPathComponent ?? "Choose a file…") {
             ForEach(store.recentFiles, id: \.self) { url in
                 Button(url.lastPathComponent) { store.choose(url) }
             }
             Divider()
             Button("Choose a file…") { isChoosing = true }
-        } label: {
-            Text(store.file?.lastPathComponent ?? "Choose a file…").lineLimit(1).truncationMode(.middle)
         }
-        .accessibilityLabel("Firmware file")
+    }
+
+    private var destinationLabel: String {
+        if let chosen = store.destinations.first(where: { $0.id == store.destinationID }) { return label(chosen) }
+        return store.destinations.isEmpty ? "No MIDI output found" : "Choose an output"
+    }
+
+    private func label(_ destination: MIDIDestination) -> String {
+        destination.isHardware ? destination.name : "\(destination.name) (software, not a cable)"
+    }
+
+    private func label(_ speed: UploadSpeed) -> String {
+        switch speed {
+        case .normal: "Normal, about 4 minutes"
+        case .slow: "Slow, about 8 minutes (after an error)"
+        }
     }
 
     @ViewBuilder private var fileNote: some View {

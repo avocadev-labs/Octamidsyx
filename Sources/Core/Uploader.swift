@@ -33,13 +33,13 @@ enum Uploader {
     ///   - messages: complete SysEx messages.
     ///   - bytesPerSecond: the pace.
     ///   - sink: receives each message.
-    ///   - onProgress: called after each message.
+    ///   - onProgress: called after each message. It must not block, or the Octatrack is left waiting.
     /// - Throws: the sink's error, or `CancellationError` when the task is cancelled.
     static func send(
         _ messages: [[UInt8]],
         bytesPerSecond: Double,
         to sink: some MessageSink,
-        onProgress: @Sendable (UploadProgress) async -> Void
+        onProgress: @Sendable (UploadProgress) -> Void
     ) async throws {
         let clock = ContinuousClock()
         var bytesLeft = messages.reduce(0) { $0 + $1.count }
@@ -51,9 +51,14 @@ enum Uploader {
             due += .seconds(Double(message.count) / bytesPerSecond)
             bytesLeft -= message.count
             let secondsLeft = Int((Double(bytesLeft) / bytesPerSecond).rounded(.up))
-            await onProgress(
+            onProgress(
                 UploadProgress(sentMessages: index + 1, totalMessages: messages.count, secondsLeft: secondsLeft))
-            try await clock.sleep(until: due, tolerance: .zero)
+            let isLast = index == messages.count - 1
+            do {
+                try await clock.sleep(until: due, tolerance: .zero)
+            } catch  where isLast {
+                // Everything is already sent, so this is not an interrupted upload.
+            }
         }
     }
 }

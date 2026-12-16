@@ -74,9 +74,7 @@ final class UploadStore: ObservableObject {
                 options: [.userInitiated, .idleSystemSleepDisabled, .latencyCritical], reason: "Sending firmware")
             defer { ProcessInfo.processInfo.endActivity(activity) }
             do {
-                try await Uploader.send(messages, bytesPerSecond: pace, to: sink) { [weak self] progress in
-                    await self?.show(progress)
-                }
+                try await sendShowingProgress(messages, bytesPerSecond: pace, to: sink)
                 screen = .finished(messages: messages.count)
             } catch is CancellationError {
                 reset()
@@ -94,12 +92,31 @@ final class UploadStore: ObservableObject {
         isOctatrackWaiting = false
     }
 
-    private func show(_ progress: UploadProgress) { screen = .sending(progress) }
+    /// Sends off the main actor, so a busy window can never hold up the upload. The window shows the newest
+    /// progress whenever it has time.
+    private func sendShowingProgress(
+        _ messages: [[UInt8]], bytesPerSecond: Double, to sink: some MessageSink
+    ) async throws {
+        let (updates, feed) = AsyncStream.makeStream(of: UploadProgress.self, bufferingPolicy: .bufferingNewest(1))
+        let display = Task { for await progress in updates { screen = .sending(progress) } }
+        let sending = Task.detached(priority: .userInitiated) {
+            defer { feed.finish() }
+            try await Uploader.send(messages, bytesPerSecond: bytesPerSecond, to: sink) { feed.yield($0) }
+        }
+        let result = await withTaskCancellationHandler {
+            await sending.result
+        } onCancel: {
+            sending.cancel()
+        }
+        await display.value
+        try result.get()
+    }
 
     private func refreshDestinations() {
         destinations = outputs?.destinations() ?? []
         if !destinations.contains(where: { $0.id == destinationID }) {
-            destinationID = destinations.count == 1 ? destinations.first?.id : nil
+            let hardware = destinations.filter(\.isHardware)
+            destinationID = hardware.count == 1 ? hardware.first?.id : nil
         }
     }
 
