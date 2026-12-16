@@ -5,6 +5,7 @@
   "type": "application",
   "summary": "Sends an Octatrack firmware .syx over MIDI.",
   "bundleIdentifier": "com.avocadev.octamidsyx",
+  "repository": "avocadev-labs/Octamidsyx",
   "platforms": ["macOS"],
   "minimumMacOS": "14.0",
   "architectures": ["arm64"],
