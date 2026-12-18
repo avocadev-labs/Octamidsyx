@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/dorefraim-dev/AvocadoSync/main/docs/avocado.schema.json",
   "id": "octamidsyx",
-  "name": "Octamidsyx",
+  "name": "Octamidisyx",
   "type": "application",
   "summary": "Sends an Octatrack firmware .syx over MIDI.",
   "bundleIdentifier": "com.avocadev.octamidsyx",
@@ -10,6 +10,6 @@
   "minimumMacOS": "14.0",
   "architectures": ["arm64"],
   "tags": ["HARDWARE COMPANION"],
-  "components": [{ "kind": "app", "path": "Octamidsyx.app", "destination": "/Applications" }],
-  "build": { "command": "./build.sh", "products": ["build/Octamidsyx.app"] }
+  "components": [{ "kind": "app", "path": "Octamidisyx.app", "destination": "/Applications" }],
+  "build": { "command": "./build.sh", "products": ["build/Octamidisyx.app"] }
 }

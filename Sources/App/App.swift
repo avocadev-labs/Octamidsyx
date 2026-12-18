@@ -2,11 +2,11 @@ import Combine
 import SwiftUI
 
 @main
-struct OctamidsyxApp: App {
+struct OctamidisyxApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        Window("Octamidsyx", id: "main") {
+        Window("Octamidisyx", id: "main") {
             ContentView(store: delegate.store)
         }
         .windowResizability(.contentSize)
