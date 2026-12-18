@@ -112,7 +112,7 @@ nonisolated func createInput(
 
 /// Sends through CoreMIDI to a virtual input of this process and compares every byte.
 @MainActor func testThroughCoreMIDI(_ file: FirmwareFile, bytesPerSecond: Double) async throws {
-    let name = "Octamidsyx test \(getpid())"
+    let name = "Octamidisyx test \(getpid())"
     let recorder = Recorder()
     let changes = Recorder()
     var client = MIDIClientRef()

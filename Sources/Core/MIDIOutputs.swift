@@ -20,7 +20,7 @@ struct MIDIOutputs: Sendable {
     /// - Parameter onChange: called, on a CoreMIDI thread, when MIDI devices come or go.
     init(onChange: @escaping @Sendable () -> Void) throws {
         var client = MIDIClientRef()
-        let clientStatus = MIDIClientCreateWithBlock("Octamidsyx" as CFString, &client) { notification in
+        let clientStatus = MIDIClientCreateWithBlock("Octamidisyx" as CFString, &client) { notification in
             if notification.pointee.messageID == .msgSetupChanged { onChange() }
         }
         guard clientStatus == noErr else { throw MIDIOutputError.unavailable(clientStatus) }
