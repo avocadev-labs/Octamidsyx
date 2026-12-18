@@ -10,6 +10,7 @@ struct ReadyView: View {
             field("Firmware file") {
                 fileMenu
                 fileNote
+                dropHint
             }
             field("Send to MIDI output") {
                 MenuField("Send to MIDI output", value: destinationLabel) {
@@ -52,6 +53,16 @@ struct ReadyView: View {
             Divider()
             Button("Choose a file…") { isChoosing = true }
         }
+    }
+
+    private var dropHint: some View {
+        Text("or drag a .syx file anywhere onto this window")
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.quietInk)
+            .frame(maxWidth: .infinity)
+            .padding(10)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8).stroke(Theme.border, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
     }
 
     private var destinationLabel: String {

@@ -1,7 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @ObservedObject var store: UploadStore
+    @State private var isTargeted = false
 
     var body: some View {
         Group {
@@ -16,6 +18,19 @@ struct ContentView: View {
         .padding(24)
         .frame(width: 520, height: 556)
         .background(Theme.window)
+        .overlay { if isTargeted && !store.isSending { DropOverlay() } }
+        // onDrop with .fileURL: dropDestination(for: URL.self) does not receive Finder file drops on macOS.
+        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+            guard !store.isSending, let provider = providers.first else { return false }
+            _ = provider.loadDataRepresentation(for: .fileURL) { data, _ in
+                guard let data, let url = URL(dataRepresentation: data, relativeTo: nil) else { return }
+                DispatchQueue.main.async {
+                    let chosen = DropRule.fileToChoose(from: [url], isSending: store.isSending)
+                    if let chosen { store.choose(chosen) }
+                }
+            }
+            return true
+        }
         .preferredColorScheme(.light)
         .alert(
             "The upload did not finish",
