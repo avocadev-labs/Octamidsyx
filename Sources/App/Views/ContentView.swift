@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var store: UploadStore
+    @State private var isTargeted = false
 
     var body: some View {
         Group {
@@ -16,6 +17,14 @@ struct ContentView: View {
         .padding(24)
         .frame(width: 520, height: 556)
         .background(Theme.window)
+        .overlay { if isTargeted && !store.isSending { DropOverlay() } }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = DropRule.fileToChoose(from: urls, isSending: store.isSending) else { return false }
+            store.choose(url)
+            return true
+        } isTargeted: {
+            isTargeted = $0
+        }
         .preferredColorScheme(.light)
         .alert(
             "The upload did not finish",

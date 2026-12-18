@@ -8,6 +8,7 @@ enum Theme {
     static let accent = Color(hex: 0xB3470B)
     static let track = Color(hex: 0xCBD0D3)
     static let border = Color(hex: 0xA9B0B4)
+    static let dropBlue = Color(hex: 0x0A84FF)
 }
 
 /// The tinted boxes that say how things stand.

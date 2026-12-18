@@ -139,6 +139,18 @@ nonisolated func createInput(
     MIDIClientDispose(client)
 }
 
+@MainActor func testDropRule() {
+    let first = URL(fileURLWithPath: "/tmp/a.syx")
+    let second = URL(fileURLWithPath: "/tmp/b.syx")
+    check("a drop uses the first file", DropRule.fileToChoose(from: [first, second], isSending: false) == first)
+    check("a drop during an upload is ignored", DropRule.fileToChoose(from: [first], isSending: true) == nil)
+    check("an empty drop is ignored", DropRule.fileToChoose(from: [], isSending: false) == nil)
+    check(
+        "a web link is ignored",
+        DropRule.fileToChoose(from: [URL(string: "https://x.y/a.syx")!], isSending: false) == nil)
+}
+
+testDropRule()
 try testFirmwareFile()
 try await testPaceAndCancel()
 try await testThroughCoreMIDI(
