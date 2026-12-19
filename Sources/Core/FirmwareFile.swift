@@ -96,11 +96,11 @@ struct FirmwareFile: Sendable {
         nibbles.reduce(0) { $0 << 4 | Int($1) }
     }
 
-    /// Elektron's message checksum over the unpacked `data` and the six `offset` nibbles.
+    /// Elektron's message checksum, as the stock bootloader computes it: the three offset bytes
+    /// (nibble pairs) plus the unpacked `data`, modulo 256. Files past offset 0x80000 need all of n0/n1.
     static func checksum(_ data: [UInt8], offset: [UInt8]) -> UInt8 {
-        let low = Int(offset[1] & 7) + Int(offset[3]) + Int(offset[5])
-        let high = (Int(offset[2]) + Int(offset[4])) << 4
-        return UInt8(truncatingIfNeeded: data.reduce(low + high) { $0 + Int($1) })
+        let offsetSum = stride(from: 0, to: 6, by: 2).reduce(0) { $0 + Int(offset[$1] << 4 | offset[$1 + 1]) }
+        return UInt8(truncatingIfNeeded: data.reduce(offsetSum) { $0 + Int($1) })
     }
 
     private static func unpack8in7(_ packed: ArraySlice<UInt8>) -> [UInt8] {

@@ -173,5 +173,10 @@ if let bytes = try localFile("RYTM_SYX") {
     check("the Rytm file is refused", parseError(bytes) == .otherDevice)
 }
 
+// The bootloader sums the three offset bytes; offsets from 0x80000 up set the high bit of n1.
+check("checksum below 0x80000", FirmwareFile.checksum([1], offset: [0, 7, 0xA, 0xA, 0xF, 8]) == 0xAA)
+check("checksum at 0x80002 keeps n1 bit 3", FirmwareFile.checksum([1], offset: [0, 8, 0, 0, 0, 2]) == 0x0B)
+check("checksum uses n0", FirmwareFile.checksum([], offset: [1, 0, 0, 0, 0, 0]) == 0x10)
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)
